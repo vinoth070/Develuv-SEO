@@ -1,0 +1,6 @@
+{
+  "name": "Develuv SEO",
+  "description": "YouTube creator SEO workspace and AI-assisted metadata studio with channel analytics, explainable readiness checklists, and approval-first publishing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

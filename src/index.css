@@ -1,0 +1,229 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  /* Light Theme Tokens (Warm Studio Paper & Precision Ink) */
+  --bg-primary: #f6f6f8;
+  --bg-secondary: #ffffff;
+  --surface-sidebar: #f0f0f3;
+  --surface-card: #ffffff;
+  --surface-elevated: #ececef;
+  --surface-input: #ffffff;
+  --surface-glass: rgba(255, 255, 255, 0.88);
+  --surface-graphite: #e6e7ec;
+
+  --ink: #161518;
+  --ink-secondary: #373741;
+  --ink-muted: #656673;
+  --silver: #3f404a;
+  --cool-grey: #656673;
+  --warm-grey: #8d8e99;
+
+  --dark: #1f1d1f;
+  --dark-elevated: #262326;
+  --surface: #ffffff;
+  --surface-raised: #f3f3f6;
+  --vignette: #0e0d0f;
+
+  --border-hairline: rgba(22, 21, 24, 0.11);
+  --border-strong: rgba(22, 21, 24, 0.24);
+
+  --accent-red: #d93840;
+  --accent-red-deep: #b02129;
+  --accent-red-glow: rgba(217, 56, 64, 0.18);
+  --accent-red-subtle: rgba(217, 56, 64, 0.1);
+
+  --status-good: #1f6f54;
+  --status-warn: #8c6514;
+  --status-bad: #d93840;
+
+  --chart-grid: rgba(22, 21, 24, 0.08);
+  --chart-axis: #656673;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-border: rgba(22, 21, 24, 0.16);
+
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Sora', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.dark {
+  /* Dark Theme Tokens (Obsidian Graphite & Crisp Silver) */
+  --bg-primary: #141316;
+  --bg-secondary: #1d1b1f;
+  --surface-sidebar: #161518;
+  --surface-card: #1f1d22;
+  --surface-elevated: #28262c;
+  --surface-input: #17161a;
+  --surface-glass: rgba(20, 19, 22, 0.86);
+  --surface-graphite: #29272b;
+
+  --ink: #eeeff2;
+  --ink-secondary: #d3d5db;
+  --ink-muted: #9a9ba7;
+  --silver: #d3d5db;
+  --cool-grey: #9a9ba7;
+  --warm-grey: #5d585b;
+
+  --dark: #1f1d1f;
+  --dark-elevated: #262326;
+  --surface: #222025;
+  --surface-raised: #29272b;
+  --vignette: #0e0d0f;
+
+  --border-hairline: rgba(238, 239, 242, 0.12);
+  --border-strong: rgba(238, 239, 242, 0.26);
+
+  --accent-red: #e5484d;
+  --accent-red-deep: #a91f32;
+  --accent-red-glow: rgba(229, 72, 77, 0.22);
+  --accent-red-subtle: rgba(229, 72, 77, 0.12);
+
+  --status-good: #8ec9ad;
+  --status-warn: #dfd3b8;
+  --status-bad: #e5484d;
+
+  --chart-grid: rgba(238, 239, 242, 0.08);
+  --chart-axis: #9a9ba7;
+  --chart-tooltip-bg: #1d1b1f;
+  --chart-tooltip-border: rgba(238, 239, 242, 0.18);
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-primary);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    scroll-behavior: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    background-color: var(--bg-primary);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.headline-balance {
+  text-wrap: balance;
+}
+
+/* Marketing reference root scale (locked to dark WebGL cinema palette) */
+.lp-root {
+  --lp-rem: clamp(12px, 0.6944vw, 16px);
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  background-color: #1f1d1f;
+  color: #eeeff2;
+  font-family: var(--font-sans);
+  overflow-x: clip;
+}
+
+@media (max-width: 1024px) {
+  .lp-root {
+    --lp-rem: 13px;
+  }
+}
+
+@media (max-width: 744px) {
+  .lp-root {
+    --lp-rem: 12px;
+  }
+}
+
+@keyframes lpScrollPromptLoop {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes lpEqualizerBar {
+  0%, 100% {
+    transform: scaleY(0.32);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes dlvPulseRing {
+  0%, 100% {
+    transform: scale(0.92);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+
+@keyframes dlvSignalBar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(220%);
+  }
+}
+
+.lp-scroll-line-runner {
+  animation: lpScrollPromptLoop 2.2s cubic-bezier(0.32, 0.94, 0.6, 1) infinite;
+}
+
+.lp-eq-bar-1 {
+  animation: lpEqualizerBar 1.05s ease-in-out infinite;
+}
+.lp-eq-bar-2 {
+  animation: lpEqualizerBar 0.8s ease-in-out 0.15s infinite;
+}
+.lp-eq-bar-3 {
+  animation: lpEqualizerBar 1.15s ease-in-out 0.3s infinite;
+}
+.lp-eq-bar-4 {
+  animation: lpEqualizerBar 0.9s ease-in-out 0.45s infinite;
+}
+
+.dlv-pulse-ring {
+  animation: dlvPulseRing 1.5s ease-in-out infinite;
+}
+.dlv-signal-bar {
+  animation: dlvSignalBar 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

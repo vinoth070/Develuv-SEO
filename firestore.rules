@@ -1,0 +1,692 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Shared security primitives
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 256 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwnerPrefixedId(id) {
+      return isValidId(id) && id.matches('^' + request.auth.uid + '_[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isMapList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // Validation helpers matched to firebase-blueprint.json
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'preferredLanguage', 'preferredFormat',
+          'preferredTone', 'onboardingCompleted', 'aiIncludeHashtags',
+          'aiConservativeClaims', 'theme', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'avatarUrl', 'preferredLanguage', 'preferredFormat',
+          'preferredTone', 'onboardingCompleted', 'aiIncludeHashtags',
+          'aiConservativeClaims', 'theme', 'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isBoundedString(data.email, 3, 320)
+        && isBoundedString(data.displayName, 0, 120)
+        && (!('avatarUrl' in data) || isBoundedString(data.avatarUrl, 0, 500))
+        && isBoundedString(data.preferredLanguage, 1, 32)
+        && data.preferredFormat in ['shorts', 'long_form', 'both']
+        && isBoundedString(data.preferredTone, 1, 64)
+        && data.onboardingCompleted is bool
+        && data.aiIncludeHashtags is bool
+        && data.aiConservativeClaims is bool
+        && data.theme in ['dark', 'light', 'system']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConnectedChannel(data) {
+      return data.keys().hasAll([
+          'userId', 'youtubeChannelId', 'channelTitle', 'connectionStatus',
+          'hasWriteScope', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'youtubeChannelId', 'channelTitle', 'channelDescription',
+          'channelThumbnailUrl', 'customUrl', 'uploadsPlaylistId', 'subscriberCount',
+          'videoCount', 'viewCount', 'connectionStatus', 'hasWriteScope',
+          'syncStatus', 'lastSyncMessage', 'syncedVideoCount', 'lastSyncNewCount',
+          'lastSyncUpdatedCount', 'nextAutoSyncAt', 'lastSyncedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.youtubeChannelId)
+        && isBoundedString(data.channelTitle, 1, 200)
+        && (!('channelDescription' in data) || isBoundedString(data.channelDescription, 0, 5000))
+        && (!('channelThumbnailUrl' in data) || isBoundedString(data.channelThumbnailUrl, 0, 500))
+        && (!('customUrl' in data) || isBoundedString(data.customUrl, 0, 200))
+        && (!('uploadsPlaylistId' in data) || isBoundedString(data.uploadsPlaylistId, 0, 128))
+        && (!('subscriberCount' in data) || data.subscriberCount == null || data.subscriberCount is number)
+        && (!('videoCount' in data) || data.videoCount == null || data.videoCount is number)
+        && (!('viewCount' in data) || data.viewCount == null || data.viewCount is number)
+        && data.connectionStatus in ['connected', 'disconnected', 'revoked']
+        && data.hasWriteScope is bool
+        && (!('syncStatus' in data) || data.syncStatus in ['synced', 'synchronizing', 'waiting', 'needs_attention', 'failed'])
+        && (!('lastSyncMessage' in data) || isBoundedString(data.lastSyncMessage, 0, 500))
+        && (!('syncedVideoCount' in data) || data.syncedVideoCount == null || data.syncedVideoCount is number)
+        && (!('lastSyncNewCount' in data) || data.lastSyncNewCount == null || data.lastSyncNewCount is number)
+        && (!('lastSyncUpdatedCount' in data) || data.lastSyncUpdatedCount == null || data.lastSyncUpdatedCount is number)
+        && (!('nextAutoSyncAt' in data) || isBoundedString(data.nextAutoSyncAt, 0, 64))
+        && (!('lastSyncedAt' in data) || data.lastSyncedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVideoRecord(data) {
+      return data.keys().hasAll([
+          'userId', 'channelDocId', 'youtubeVideoId', 'title', 'description',
+          'formatClassification', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'channelDocId', 'youtubeVideoId', 'title', 'description',
+          'thumbnailUrl', 'publishedAt', 'duration', 'formatClassification',
+          'privacyStatus', 'tags', 'categoryId', 'viewCount', 'likeCount',
+          'commentCount', 'lastSyncedAt', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.channelDocId)
+        && isValidId(data.youtubeVideoId)
+        && data.youtubeVideoId.size() <= 64
+        && isBoundedString(data.title, 0, 300)
+        && isBoundedString(data.description, 0, 10000)
+        && (!('thumbnailUrl' in data) || isBoundedString(data.thumbnailUrl, 0, 500))
+        && (!('publishedAt' in data) || isBoundedString(data.publishedAt, 0, 64))
+        && (!('duration' in data) || isBoundedString(data.duration, 0, 32))
+        && data.formatClassification in ['short_candidate', 'long_form', 'unknown']
+        && (!('privacyStatus' in data) || isBoundedString(data.privacyStatus, 0, 32))
+        && (!('tags' in data) || isStringList(data.tags, 40))
+        && (!('categoryId' in data) || isBoundedString(data.categoryId, 0, 32))
+        && (!('viewCount' in data) || data.viewCount == null || data.viewCount is number)
+        && (!('likeCount' in data) || data.likeCount == null || data.likeCount is number)
+        && (!('commentCount' in data) || data.commentCount == null || data.commentCount is number)
+        && (!('lastSyncedAt' in data) || data.lastSyncedAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeoDraft(data) {
+      return data.keys().hasAll([
+          'userId', 'sourceType', 'title', 'description', 'tags', 'hashtags',
+          'primaryKeyword', 'supportingKeywords', 'thumbnailDirection',
+          'titleOptions', 'checklist', 'checklistScore', 'inputContext',
+          'caveats', 'version', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'videoDocId', 'youtubeVideoId', 'sourceType', 'title',
+          'description', 'tags', 'hashtags', 'primaryKeyword',
+          'supportingKeywords', 'thumbnailDirection', 'titleOptions',
+          'checklist', 'checklistScore', 'inputContext', 'caveats',
+          'version', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && (!('videoDocId' in data) || isBoundedString(data.videoDocId, 0, 256))
+        && (!('youtubeVideoId' in data) || isBoundedString(data.youtubeVideoId, 0, 64))
+        && data.sourceType in ['existing_video', 'new_idea']
+        && isBoundedString(data.title, 1, 200)
+        && isBoundedString(data.description, 0, 10000)
+        && isStringList(data.tags, 40)
+        && isStringList(data.hashtags, 15)
+        && isBoundedString(data.primaryKeyword, 0, 120)
+        && isStringList(data.supportingKeywords, 20)
+        && data.thumbnailDirection is map
+        && isMapList(data.titleOptions, 8)
+        && isMapList(data.checklist, 15)
+        && data.checklistScore is number && data.checklistScore >= 0 && data.checklistScore <= 100
+        && data.inputContext is map
+        && isStringList(data.caveats, 10)
+        && data.version is int && data.version >= 1
+        && data.status in ['draft', 'reviewed', 'applied', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSeoReport(data) {
+      return data.keys().hasAll([
+          'userId', 'reportTitle', 'summaryText', 'checklistScore', 'reportPayload', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'channelDocId', 'videoDocId', 'draftId', 'reportTitle',
+          'summaryText', 'checklistScore', 'reportPayload', 'sourcePeriodStart',
+          'sourcePeriodEnd', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && (!('channelDocId' in data) || isBoundedString(data.channelDocId, 0, 256))
+        && (!('videoDocId' in data) || isBoundedString(data.videoDocId, 0, 256))
+        && (!('draftId' in data) || isBoundedString(data.draftId, 0, 128))
+        && isBoundedString(data.reportTitle, 1, 200)
+        && isBoundedString(data.summaryText, 0, 2000)
+        && data.checklistScore is number && data.checklistScore >= 0 && data.checklistScore <= 100
+        && data.reportPayload is map
+        && (!('sourcePeriodStart' in data) || isBoundedString(data.sourcePeriodStart, 0, 32))
+        && (!('sourcePeriodEnd' in data) || isBoundedString(data.sourcePeriodEnd, 0, 32))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAnalyticsSnapshot(data) {
+      return data.keys().hasAll([
+          'userId', 'channelDocId', 'periodKey', 'periodStart', 'periodEnd',
+          'metrics', 'source', 'fetchedAt', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'channelDocId', 'periodKey', 'periodStart', 'periodEnd',
+          'metrics', 'source', 'fetchedAt', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && isValidId(data.channelDocId)
+        && isBoundedString(data.periodKey, 1, 64)
+        && isBoundedString(data.periodStart, 0, 32)
+        && isBoundedString(data.periodEnd, 0, 32)
+        && data.metrics is map
+        && isBoundedString(data.source, 1, 64)
+        && data.fetchedAt is timestamp
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMetadataAuditLog(data) {
+      return data.keys().hasAll([
+          'userId', 'actionType', 'summary', 'changedFields', 'previousValues',
+          'newValues', 'operationStatus', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'actionType', 'channelDocId', 'videoDocId', 'youtubeVideoId',
+          'draftId', 'summary', 'changedFields', 'previousValues', 'newValues',
+          'operationStatus', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.actionType in [
+          'ai_generate', 'draft_saved', 'draft_restored', 'youtube_apply',
+          'report_created', 'channel_connected', 'channel_disconnected',
+          'auto_sync', 'comment_reply', 'thumbnail_set', 'storage_export', 'schedule_updated'
+        ]
+        && (!('channelDocId' in data) || isBoundedString(data.channelDocId, 0, 256))
+        && (!('videoDocId' in data) || isBoundedString(data.videoDocId, 0, 256))
+        && (!('youtubeVideoId' in data) || isBoundedString(data.youtubeVideoId, 0, 64))
+        && (!('draftId' in data) || isBoundedString(data.draftId, 0, 128))
+        && isBoundedString(data.summary, 1, 300)
+        && isStringList(data.changedFields, 15)
+        && data.previousValues is map
+        && data.newValues is map
+        && data.operationStatus in ['success', 'failed', 'skipped']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidKeywordIdea(data) {
+      return data.keys().hasAll([
+          'userId', 'keyword', 'intent', 'format', 'estimateLabel',
+          'rationale', 'sampleTitleHook', 'notes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'keyword', 'intent', 'format', 'estimateLabel',
+          'rationale', 'sampleTitleHook', 'notes', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isBoundedString(data.keyword, 1, 140)
+        && data.intent in ['search', 'browse', 'comparison', 'problem_solving']
+        && data.format in ['shorts', 'long_form']
+        && isBoundedString(data.estimateLabel, 0, 180)
+        && isBoundedString(data.rationale, 0, 400)
+        && isBoundedString(data.sampleTitleHook, 0, 180)
+        && isBoundedString(data.notes, 0, 600)
+        && data.status in ['saved', 'planned', 'drafted']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCalendarItem(data) {
+      return data.keys().hasAll([
+          'userId', 'title', 'topic', 'format', 'plannedDate', 'status',
+          'hookOpening', 'outlineBeats', 'prepChecklist', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'title', 'topic', 'format', 'plannedDate', 'plannedTime',
+          'slotType', 'remindersEnabled', 'uploadedYoutubeVideoId', 'goal',
+          'status', 'hookOpening', 'outlineBeats', 'prepChecklist', 'notes',
+          'linkedDraftId', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isBoundedString(data.title, 1, 200)
+        && isBoundedString(data.topic, 0, 240)
+        && data.format in ['shorts', 'long_form']
+        && isBoundedString(data.plannedDate, 0, 16)
+        && (!('plannedTime' in data) || isBoundedString(data.plannedTime, 0, 16))
+        && (!('slotType' in data) || data.slotType in ['manual', 'experimental', 'data_backed'])
+        && (!('remindersEnabled' in data) || data.remindersEnabled is bool)
+        && (!('uploadedYoutubeVideoId' in data) || isBoundedString(data.uploadedYoutubeVideoId, 0, 64))
+        && (!('goal' in data) || isBoundedString(data.goal, 0, 400))
+        && data.status in ['idea', 'scripting', 'filming', 'editing', 'ready', 'published']
+        && isBoundedString(data.hookOpening, 0, 500)
+        && isStringList(data.outlineBeats, 10)
+        && isStringList(data.prepChecklist, 10)
+        && isBoundedString(data.notes, 0, 1000)
+        && (!('linkedDraftId' in data) || isBoundedString(data.linkedDraftId, 0, 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAiConversation(data) {
+      return data.keys().hasAll(['userId', 'title', 'messages', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'title', 'channelDocId', 'messages', 'createdAt', 'updatedAt'])
+        && data.userId == request.auth.uid
+        && isBoundedString(data.title, 1, 160)
+        && (!('channelDocId' in data) || isBoundedString(data.channelDocId, 0, 256))
+        && isMapList(data.messages, 30)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidThumbnailReview(data) {
+      return data.keys().hasAll([
+          'userId', 'videoTitle', 'format', 'hasUploadedImage',
+          'mobileReadability', 'contrastHierarchy', 'focalClarity', 'titleComplement',
+          'strengths', 'improvements', 'alternativeConcepts', 'disclaimer', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'videoTitle', 'format', 'hasUploadedImage',
+          'mobileReadability', 'contrastHierarchy', 'focalClarity', 'titleComplement',
+          'strengths', 'improvements', 'alternativeConcepts', 'disclaimer', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && isBoundedString(data.videoTitle, 1, 200)
+        && data.format in ['shorts', 'long_form']
+        && data.hasUploadedImage is bool
+        && isBoundedString(data.mobileReadability, 0, 600)
+        && isBoundedString(data.contrastHierarchy, 0, 600)
+        && isBoundedString(data.focalClarity, 0, 600)
+        && isBoundedString(data.titleComplement, 0, 600)
+        && isStringList(data.strengths, 8)
+        && isStringList(data.improvements, 8)
+        && isMapList(data.alternativeConcepts, 5)
+        && isBoundedString(data.disclaimer, 0, 400)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'userId', 'title', 'message', 'category', 'severity', 'read', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'title', 'message', 'category', 'severity', 'read', 'actionUrl', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && isBoundedString(data.title, 1, 180)
+        && isBoundedString(data.message, 0, 600)
+        && data.category in ['sync', 'analytics', 'seo', 'scheduler', 'system', 'monetization', 'copyright']
+        && data.severity in ['info', 'success', 'warning', 'error']
+        && data.read is bool
+        && (!('actionUrl' in data) || isBoundedString(data.actionUrl, 0, 240))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidContentIdea(data) {
+      return data.keys().hasAll([
+          'userId', 'title', 'concept', 'format', 'hookIdea', 'targetKeyword',
+          'tags', 'source', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'title', 'concept', 'format', 'hookIdea', 'targetKeyword',
+          'tags', 'source', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.userId == request.auth.uid
+        && isBoundedString(data.title, 1, 200)
+        && isBoundedString(data.concept, 0, 2000)
+        && data.format in ['shorts', 'long_form']
+        && isBoundedString(data.hookIdea, 0, 400)
+        && isBoundedString(data.targetKeyword, 0, 140)
+        && isStringList(data.tags, 15)
+        && data.source in ['manual', 'agent', 'trending', 'keywords']
+        && data.status in ['inbox', 'shortlisted', 'scheduled', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStorageItem(data) {
+      return data.keys().hasAll([
+          'userId', 'name', 'category', 'mimeType', 'sizeBytes', 'summary', 'payloadText', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'name', 'category', 'mimeType', 'sizeBytes', 'linkedVideoId',
+          'summary', 'payloadText', 'createdAt'
+        ])
+        && data.userId == request.auth.uid
+        && isBoundedString(data.name, 1, 200)
+        && data.category in ['thumbnail', 'report_export', 'seo_pack', 'metadata_backup']
+        && isBoundedString(data.mimeType, 1, 100)
+        && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 52428800
+        && (!('linkedVideoId' in data) || isBoundedString(data.linkedVideoId, 0, 128))
+        && isBoundedString(data.summary, 0, 500)
+        && isBoundedString(data.payloadText, 0, 50000)
+        && data.createdAt is timestamp;
+    }
+
+    // 1. User profiles (PII strictly owner-only, no list)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'email', 'displayName', 'avatarUrl', 'preferredLanguage', 'preferredFormat',
+          'preferredTone', 'onboardingCompleted', 'aiIncludeHashtags',
+          'aiConservativeClaims', 'theme', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 2. Connected YouTube channels
+    match /connectedChannels/{channelDocId} {
+      allow get: if isSignedIn() && isValidId(channelDocId) && (
+        (resource == null && isOwnerPrefixedId(channelDocId)) ||
+        (resource != null && existing().userId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(channelDocId)
+        && isOwnerPrefixedId(channelDocId)
+        && isValidConnectedChannel(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(channelDocId)
+        && existing().userId == request.auth.uid
+        && isValidConnectedChannel(incoming())
+        && incoming().userId == existing().userId
+        && incoming().youtubeChannelId == existing().youtubeChannelId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'channelTitle', 'channelDescription', 'channelThumbnailUrl', 'customUrl',
+          'uploadsPlaylistId', 'subscriberCount', 'videoCount', 'viewCount',
+          'connectionStatus', 'hasWriteScope', 'syncStatus', 'lastSyncMessage',
+          'syncedVideoCount', 'lastSyncNewCount', 'lastSyncUpdatedCount',
+          'nextAutoSyncAt', 'lastSyncedAt', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(channelDocId) && existing().userId == request.auth.uid;
+    }
+
+    // 3. Video library records (must belong to an existing user-owned connectedChannel)
+    match /videos/{videoDocId} {
+      allow get: if isSignedIn() && isValidId(videoDocId) && (
+        (resource == null && isOwnerPrefixedId(videoDocId)) ||
+        (resource != null && existing().userId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(videoDocId)
+        && isValidVideoRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/connectedChannels/$(incoming().channelDocId))
+        && get(/databases/$(database)/documents/connectedChannels/$(incoming().channelDocId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(videoDocId)
+        && existing().userId == request.auth.uid
+        && isValidVideoRecord(incoming())
+        && incoming().userId == existing().userId
+        && incoming().channelDocId == existing().channelDocId
+        && incoming().youtubeVideoId == existing().youtubeVideoId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'thumbnailUrl', 'publishedAt', 'duration',
+          'formatClassification', 'privacyStatus', 'tags', 'categoryId',
+          'viewCount', 'likeCount', 'commentCount', 'lastSyncedAt', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(videoDocId) && existing().userId == request.auth.uid;
+    }
+
+    // 4. AI SEO drafts
+    match /seoDrafts/{draftId} {
+      allow get: if isSignedIn() && isValidId(draftId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(draftId)
+        && isValidSeoDraft(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(draftId)
+        && existing().userId == request.auth.uid
+        && isValidSeoDraft(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'description', 'tags', 'hashtags', 'primaryKeyword',
+          'supportingKeywords', 'thumbnailDirection', 'titleOptions',
+          'checklist', 'checklistScore', 'caveats', 'status', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(draftId) && existing().userId == request.auth.uid;
+    }
+
+    // 5. Saved SEO reports (immutable point-in-time snapshots)
+    match /seoReports/{reportId} {
+      allow get: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(reportId)
+        && isValidSeoReport(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(reportId) && existing().userId == request.auth.uid;
+    }
+
+    // 6. Cached YouTube Analytics snapshots
+    match /analyticsSnapshots/{snapshotId} {
+      allow get: if isSignedIn() && isValidId(snapshotId) && (
+        (resource == null && isOwnerPrefixedId(snapshotId)) ||
+        (resource != null && existing().userId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(snapshotId)
+        && isValidAnalyticsSnapshot(incoming())
+        && incoming().fetchedAt == request.time
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/connectedChannels/$(incoming().channelDocId))
+        && get(/databases/$(database)/documents/connectedChannels/$(incoming().channelDocId)).data.userId == request.auth.uid;
+      allow update: if isSignedIn()
+        && isValidId(snapshotId)
+        && existing().userId == request.auth.uid
+        && isValidAnalyticsSnapshot(incoming())
+        && incoming().userId == existing().userId
+        && incoming().channelDocId == existing().channelDocId
+        && incoming().periodKey == existing().periodKey
+        && incoming().createdAt == existing().createdAt
+        && incoming().fetchedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'periodStart', 'periodEnd', 'metrics', 'source', 'fetchedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(snapshotId) && existing().userId == request.auth.uid;
+    }
+
+    // 7. Metadata audit log (append-only; owner can read/create/wipe)
+    match /metadataAuditLogs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(logId)
+        && isValidMetadataAuditLog(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(logId) && existing().userId == request.auth.uid;
+    }
+
+    // 8. Saved keyword & topic ideas
+    match /keywordIdeas/{ideaId} {
+      allow get: if isSignedIn() && isValidId(ideaId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(ideaId)
+        && isValidKeywordIdea(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(ideaId)
+        && existing().userId == request.auth.uid
+        && isValidKeywordIdea(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'keyword', 'intent', 'format', 'estimateLabel', 'rationale',
+          'sampleTitleHook', 'notes', 'status', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(ideaId) && existing().userId == request.auth.uid;
+    }
+
+    // 9. Content calendar & upload scheduler items
+    match /contentCalendarItems/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(itemId)
+        && isValidCalendarItem(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(itemId)
+        && existing().userId == request.auth.uid
+        && isValidCalendarItem(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'topic', 'format', 'plannedDate', 'plannedTime', 'slotType',
+          'remindersEnabled', 'uploadedYoutubeVideoId', 'goal', 'status',
+          'hookOpening', 'outlineBeats', 'prepChecklist', 'notes', 'linkedDraftId', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(itemId) && existing().userId == request.auth.uid;
+    }
+
+    // 10. Saved Develuv AI Agent conversations
+    match /aiConversations/{conversationId} {
+      allow get: if isSignedIn() && isValidId(conversationId) && (
+        (resource == null && isOwnerPrefixedId(conversationId)) ||
+        (resource != null && existing().userId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(conversationId)
+        && isValidAiConversation(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(conversationId)
+        && existing().userId == request.auth.uid
+        && isValidAiConversation(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'channelDocId', 'messages', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(conversationId) && existing().userId == request.auth.uid;
+    }
+
+    // 11. Thumbnail critique snapshots (immutable once saved; owner can delete)
+    match /thumbnailReviews/{reviewId} {
+      allow get: if isSignedIn() && isValidId(reviewId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(reviewId)
+        && isValidThumbnailReview(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(reviewId) && existing().userId == request.auth.uid;
+    }
+
+    // 12. Workspace notifications (owner read/create/mark-read/delete)
+    match /notifications/{notificationId} {
+      allow get: if isSignedIn() && isValidId(notificationId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(notificationId)
+        && existing().userId == request.auth.uid
+        && isValidNotification(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isSignedIn() && isValidId(notificationId) && existing().userId == request.auth.uid;
+    }
+
+    // 13. Content idea vault
+    match /contentIdeas/{ideaId} {
+      allow get: if isSignedIn() && isValidId(ideaId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(ideaId)
+        && isValidContentIdea(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(ideaId)
+        && existing().userId == request.auth.uid
+        && isValidContentIdea(incoming())
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'concept', 'format', 'hookIdea', 'targetKeyword',
+          'tags', 'source', 'status', 'updatedAt'
+        ]);
+      allow delete: if isSignedIn() && isValidId(ideaId) && existing().userId == request.auth.uid;
+    }
+
+    // 14. User-owned workspace storage manager items
+    match /storageItems/{itemId} {
+      allow get: if isSignedIn() && isValidId(itemId) && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && existing().userId == request.auth.uid;
+      allow create: if isSignedIn()
+        && isValidId(itemId)
+        && isValidStorageItem(incoming())
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(itemId) && existing().userId == request.auth.uid;
+    }
+  }
+}

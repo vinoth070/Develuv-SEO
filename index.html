@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Develuv SEO — Creator YouTube SEO Workspace</title>
+    <meta
+      name="description"
+      content="YouTube creator SEO workspace and AI-assisted metadata studio with channel analytics, explainable readiness checklists, and approval-first publishing."
+    />
+    <meta property="og:title" content="Develuv SEO — Creator YouTube SEO Workspace" />
+    <meta
+      property="og:description"
+      content="YouTube creator SEO workspace and AI-assisted metadata studio with channel analytics, explainable readiness checklists, and approval-first publishing."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@300;400;500;600&family=Sora:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem('develuv_theme') || 'dark';
+          var prefersLight =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+          var isLight = pref === 'light' || (pref === 'system' && prefersLight);
+          var root = document.documentElement;
+          root.classList.toggle('dark', !isLight);
+          root.classList.toggle('light', isLight);
+          root.style.colorScheme = isLight ? 'light' : 'dark';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="antialiased selection:bg-[#E5484D]/25">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

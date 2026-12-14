@@ -1,0 +1,519 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated creator profile and Develuv SEO workflow preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 320 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "avatarUrl": { "type": "string", "maxLength": 500 },
+        "preferredLanguage": { "type": "string", "maxLength": 32 },
+        "preferredFormat": { "type": "string", "enum": ["shorts", "long_form", "both"] },
+        "preferredTone": { "type": "string", "maxLength": 64 },
+        "onboardingCompleted": { "type": "boolean" },
+        "aiIncludeHashtags": { "type": "boolean" },
+        "aiConservativeClaims": { "type": "boolean" },
+        "theme": { "type": "string", "enum": ["dark", "light", "system"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "preferredLanguage",
+        "preferredFormat",
+        "preferredTone",
+        "onboardingCompleted",
+        "aiIncludeHashtags",
+        "aiConservativeClaims",
+        "theme",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConnectedChannel": {
+      "title": "ConnectedChannel",
+      "description": "Non-secret YouTube channel metadata and sync telemetry linked to a user account.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "youtubeChannelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelTitle": { "type": "string", "maxLength": 200 },
+        "channelDescription": { "type": "string", "maxLength": 5000 },
+        "channelThumbnailUrl": { "type": "string", "maxLength": 500 },
+        "customUrl": { "type": "string", "maxLength": 200 },
+        "uploadsPlaylistId": { "type": "string", "maxLength": 128 },
+        "subscriberCount": { "type": "number" },
+        "videoCount": { "type": "number" },
+        "viewCount": { "type": "number" },
+        "connectionStatus": { "type": "string", "enum": ["connected", "disconnected", "revoked"] },
+        "hasWriteScope": { "type": "boolean" },
+        "syncStatus": { "type": "string", "enum": ["synced", "synchronizing", "waiting", "needs_attention", "failed"] },
+        "lastSyncMessage": { "type": "string", "maxLength": 500 },
+        "syncedVideoCount": { "type": "number" },
+        "lastSyncNewCount": { "type": "number" },
+        "lastSyncUpdatedCount": { "type": "number" },
+        "nextAutoSyncAt": { "type": "string", "maxLength": 64 },
+        "lastSyncedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "youtubeChannelId",
+        "channelTitle",
+        "connectionStatus",
+        "hasWriteScope",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VideoRecord": {
+      "title": "VideoRecord",
+      "description": "Cached YouTube video metadata scoped to the user and connected channel.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelDocId": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "youtubeVideoId": { "type": "string", "minLength": 1, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 10000 },
+        "thumbnailUrl": { "type": "string", "maxLength": 500 },
+        "publishedAt": { "type": "string", "maxLength": 64 },
+        "duration": { "type": "string", "maxLength": 32 },
+        "formatClassification": { "type": "string", "enum": ["short_candidate", "long_form", "unknown"] },
+        "privacyStatus": { "type": "string", "maxLength": 32 },
+        "tags": { "type": "array" },
+        "categoryId": { "type": "string", "maxLength": 32 },
+        "viewCount": { "type": "number" },
+        "likeCount": { "type": "number" },
+        "commentCount": { "type": "number" },
+        "lastSyncedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "channelDocId",
+        "youtubeVideoId",
+        "title",
+        "description",
+        "formatClassification",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SeoDraft": {
+      "title": "SeoDraft",
+      "description": "AI-assisted and user-edited YouTube SEO metadata draft with version history.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "videoDocId": { "type": "string", "maxLength": 256 },
+        "youtubeVideoId": { "type": "string", "maxLength": 64 },
+        "sourceType": { "type": "string", "enum": ["existing_video", "new_idea"] },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 10000 },
+        "tags": { "type": "array" },
+        "hashtags": { "type": "array" },
+        "primaryKeyword": { "type": "string", "maxLength": 120 },
+        "supportingKeywords": { "type": "array" },
+        "thumbnailDirection": { "type": "object" },
+        "titleOptions": { "type": "array" },
+        "checklist": { "type": "array" },
+        "checklistScore": { "type": "number" },
+        "inputContext": { "type": "object" },
+        "caveats": { "type": "array" },
+        "version": { "type": "integer" },
+        "status": { "type": "string", "enum": ["draft", "reviewed", "applied", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "sourceType",
+        "title",
+        "description",
+        "tags",
+        "hashtags",
+        "primaryKeyword",
+        "supportingKeywords",
+        "thumbnailDirection",
+        "titleOptions",
+        "checklist",
+        "checklistScore",
+        "inputContext",
+        "caveats",
+        "version",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SeoReport": {
+      "title": "SeoReport",
+      "description": "Saved point-in-time SEO readiness and performance report.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelDocId": { "type": "string", "maxLength": 256 },
+        "videoDocId": { "type": "string", "maxLength": 256 },
+        "draftId": { "type": "string", "maxLength": 128 },
+        "reportTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "summaryText": { "type": "string", "maxLength": 2000 },
+        "checklistScore": { "type": "number" },
+        "reportPayload": { "type": "object" },
+        "sourcePeriodStart": { "type": "string", "maxLength": 32 },
+        "sourcePeriodEnd": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "reportTitle",
+        "summaryText",
+        "checklistScore",
+        "reportPayload",
+        "createdAt"
+      ]
+    },
+    "AnalyticsSnapshot": {
+      "title": "AnalyticsSnapshot",
+      "description": "Cached authorized YouTube Analytics snapshot with explicit source and period metadata.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelDocId": { "type": "string", "minLength": 1, "maxLength": 256, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "periodKey": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "periodStart": { "type": "string", "maxLength": 32 },
+        "periodEnd": { "type": "string", "maxLength": 32 },
+        "metrics": { "type": "object" },
+        "source": { "type": "string", "maxLength": 64 },
+        "fetchedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "channelDocId",
+        "periodKey",
+        "periodStart",
+        "periodEnd",
+        "metrics",
+        "source",
+        "fetchedAt",
+        "createdAt"
+      ]
+    },
+    "MetadataAuditLog": {
+      "title": "MetadataAuditLog",
+      "description": "Audit log entry for SEO generations, syncs, publishing actions, and verified YouTube updates.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actionType": {
+          "type": "string",
+          "enum": [
+            "ai_generate",
+            "draft_saved",
+            "draft_restored",
+            "youtube_apply",
+            "report_created",
+            "channel_connected",
+            "channel_disconnected",
+            "auto_sync",
+            "comment_reply",
+            "thumbnail_set",
+            "storage_export",
+            "schedule_updated"
+          ]
+        },
+        "channelDocId": { "type": "string", "maxLength": 256 },
+        "videoDocId": { "type": "string", "maxLength": 256 },
+        "youtubeVideoId": { "type": "string", "maxLength": 64 },
+        "draftId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "changedFields": { "type": "array" },
+        "previousValues": { "type": "object" },
+        "newValues": { "type": "object" },
+        "operationStatus": { "type": "string", "enum": ["success", "failed", "skipped"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "actionType",
+        "summary",
+        "changedFields",
+        "previousValues",
+        "newValues",
+        "operationStatus",
+        "createdAt"
+      ]
+    },
+    "KeywordIdea": {
+      "title": "KeywordIdea",
+      "description": "Saved topic/keyword idea generated or added by the creator in the Keywords workspace.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "keyword": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "intent": { "type": "string", "enum": ["search", "browse", "comparison", "problem_solving"] },
+        "format": { "type": "string", "enum": ["shorts", "long_form"] },
+        "estimateLabel": { "type": "string", "maxLength": 180 },
+        "rationale": { "type": "string", "maxLength": 400 },
+        "sampleTitleHook": { "type": "string", "maxLength": 180 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["saved", "planned", "drafted"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "keyword",
+        "intent",
+        "format",
+        "estimateLabel",
+        "rationale",
+        "sampleTitleHook",
+        "notes",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ContentCalendarItem": {
+      "title": "ContentCalendarItem",
+      "description": "Creator upload planning and scheduler card with target date/time, outline beats, and prep checklist.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "topic": { "type": "string", "maxLength": 240 },
+        "format": { "type": "string", "enum": ["shorts", "long_form"] },
+        "plannedDate": { "type": "string", "maxLength": 16 },
+        "plannedTime": { "type": "string", "maxLength": 16 },
+        "slotType": { "type": "string", "enum": ["manual", "experimental", "data_backed"] },
+        "remindersEnabled": { "type": "boolean" },
+        "uploadedYoutubeVideoId": { "type": "string", "maxLength": 64 },
+        "goal": { "type": "string", "maxLength": 400 },
+        "status": { "type": "string", "enum": ["idea", "scripting", "filming", "editing", "ready", "published"] },
+        "hookOpening": { "type": "string", "maxLength": 500 },
+        "outlineBeats": { "type": "array" },
+        "prepChecklist": { "type": "array" },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "linkedDraftId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "topic",
+        "format",
+        "plannedDate",
+        "status",
+        "hookOpening",
+        "outlineBeats",
+        "prepChecklist",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AiConversation": {
+      "title": "AiConversation",
+      "description": "Saved Develuv AI Agent conversation thread scoped to the creator.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "channelDocId": { "type": "string", "maxLength": 256 },
+        "messages": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "messages",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ThumbnailReview": {
+      "title": "ThumbnailReview",
+      "description": "Saved thumbnail legibility and composition review notes (no raw image data stored).",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "videoTitle": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "format": { "type": "string", "enum": ["shorts", "long_form"] },
+        "hasUploadedImage": { "type": "boolean" },
+        "mobileReadability": { "type": "string", "maxLength": 600 },
+        "contrastHierarchy": { "type": "string", "maxLength": 600 },
+        "focalClarity": { "type": "string", "maxLength": 600 },
+        "titleComplement": { "type": "string", "maxLength": 600 },
+        "strengths": { "type": "array" },
+        "improvements": { "type": "array" },
+        "alternativeConcepts": { "type": "array" },
+        "disclaimer": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "videoTitle",
+        "format",
+        "hasUploadedImage",
+        "mobileReadability",
+        "contrastHierarchy",
+        "focalClarity",
+        "titleComplement",
+        "strengths",
+        "improvements",
+        "alternativeConcepts",
+        "disclaimer",
+        "createdAt"
+      ]
+    },
+    "WorkspaceNotification": {
+      "title": "WorkspaceNotification",
+      "description": "User-scoped creator command center notification item.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "message": { "type": "string", "maxLength": 600 },
+        "category": { "type": "string", "enum": ["sync", "analytics", "seo", "scheduler", "system", "monetization", "copyright"] },
+        "severity": { "type": "string", "enum": ["info", "success", "warning", "error"] },
+        "read": { "type": "boolean" },
+        "actionUrl": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "message",
+        "category",
+        "severity",
+        "read",
+        "createdAt"
+      ]
+    },
+    "ContentIdea": {
+      "title": "ContentIdea",
+      "description": "User-owned content idea vault entry for future Shorts or long-form videos.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "concept": { "type": "string", "maxLength": 2000 },
+        "format": { "type": "string", "enum": ["shorts", "long_form"] },
+        "hookIdea": { "type": "string", "maxLength": 400 },
+        "targetKeyword": { "type": "string", "maxLength": 140 },
+        "tags": { "type": "array" },
+        "source": { "type": "string", "enum": ["manual", "agent", "trending", "keywords"] },
+        "status": { "type": "string", "enum": ["inbox", "shortlisted", "scheduled", "archived"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "title",
+        "concept",
+        "format",
+        "hookIdea",
+        "targetKeyword",
+        "tags",
+        "source",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StorageItem": {
+      "title": "StorageItem",
+      "description": "User-owned metadata export, SEO pack, or thumbnail brief stored in the workspace storage manager.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "category": { "type": "string", "enum": ["thumbnail", "report_export", "seo_pack", "metadata_backup"] },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "sizeBytes": { "type": "number" },
+        "linkedVideoId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "payloadText": { "type": "string", "maxLength": 50000 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "name",
+        "category",
+        "mimeType",
+        "sizeBytes",
+        "summary",
+        "payloadText",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-only user profile and workflow preferences."
+    },
+    "/connectedChannels/{channelDocId}": {
+      "schema": { "$ref": "#/entities/ConnectedChannel" },
+      "description": "User-owned YouTube channel identity and connection metadata."
+    },
+    "/videos/{videoDocId}": {
+      "schema": { "$ref": "#/entities/VideoRecord" },
+      "description": "User-owned YouTube video metadata records linked to a connected channel."
+    },
+    "/seoDrafts/{draftId}": {
+      "schema": { "$ref": "#/entities/SeoDraft" },
+      "description": "User-owned AI SEO metadata drafts and version history."
+    },
+    "/seoReports/{reportId}": {
+      "schema": { "$ref": "#/entities/SeoReport" },
+      "description": "User-owned saved SEO analysis reports."
+    },
+    "/analyticsSnapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/AnalyticsSnapshot" },
+      "description": "User-owned cached YouTube Analytics snapshots."
+    },
+    "/metadataAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/MetadataAuditLog" },
+      "description": "User-owned audit log of metadata changes and workspace actions."
+    },
+    "/keywordIdeas/{ideaId}": {
+      "schema": { "$ref": "#/entities/KeywordIdea" },
+      "description": "User-owned saved keyword and topic ideas."
+    },
+    "/contentCalendarItems/{itemId}": {
+      "schema": { "$ref": "#/entities/ContentCalendarItem" },
+      "description": "User-owned content calendar and upload planning items."
+    },
+    "/aiConversations/{conversationId}": {
+      "schema": { "$ref": "#/entities/AiConversation" },
+      "description": "User-owned saved Develuv AI Agent conversations."
+    },
+    "/thumbnailReviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/ThumbnailReview" },
+      "description": "User-owned saved thumbnail visual critique records."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/WorkspaceNotification" },
+      "description": "User-owned command center notifications."
+    },
+    "/contentIdeas/{ideaId}": {
+      "schema": { "$ref": "#/entities/ContentIdea" },
+      "description": "User-owned content idea vault entries."
+    },
+    "/storageItems/{itemId}": {
+      "schema": { "$ref": "#/entities/StorageItem" },
+      "description": "User-owned workspace storage manager items and exported briefs."
+    }
+  }
+}
